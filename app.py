@@ -124,7 +124,15 @@ tomorrow_str = str(date.today() + timedelta(days=1))
 # ==========================================
 if user['role'] == 'student':
     due_dt = get_due_date(user['join_date'])
-    st.title("Student Dashboard")
+    top_col1, top_col2 = st.columns([3, 1])
+    with top_col1:
+        st.title("Student Dashboard")
+    with top_col2:
+        st.write("")
+        if st.button("🚪 Logout", key="stu_top_logout", use_container_width=True):
+            st.session_state.logged_in = False
+            st.session_state.user = None
+            st.rerun()
     st.caption(f"Welcome back, {user['name']}! | 📞 {user['phone']} | 🏠 {user['address']}")
 
     # LIVE MESS OPEN / CLOSED BANNER
@@ -209,7 +217,15 @@ if user['role'] == 'student':
 # 2. ADMIN (MESS OWNER) DASHBOARD
 # ==========================================
 elif user['role'] == 'admin':
-    st.title("Mess Owner / Admin Dashboard")
+   adm_col1, adm_col2 = st.columns([3, 1])
+    with adm_col1:
+        st.title("Mess Owner / Admin Dashboard")
+    with adm_col2:
+        st.write("")
+        if st.button("🚪 Logout", key="adm_top_logout", use_container_width=True):
+            st.session_state.logged_in = False
+            st.session_state.user = None
+            st.rerun()
     st.caption("Complete Control Panel — Manage Students, Mess Open/Close, Menu & Settings")
 
     c.execute("SELECT COUNT(*) FROM users WHERE role='student'")
