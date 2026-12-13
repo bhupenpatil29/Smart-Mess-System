@@ -55,10 +55,6 @@ if 'logged_in' not in st.session_state:
     st.session_state.logged_in = False
     st.session_state.user = None
 
-if 'confirm_del_id' not in st.session_state:
-    st.session_state.confirm_del_id = None
-    st.session_state.confirm_del_name = ""
-
 conn = get_conn()
 c = conn.cursor()
 
@@ -100,7 +96,6 @@ if not st.session_state.logged_in:
             else:
                 st.error("Wrong User ID or Password!")
         
-        
     conn.close()
     st.stop()
 
@@ -123,7 +118,6 @@ if user['role'] == 'student':
 if st.sidebar.button("🚪 Logout", use_container_width=True):
     st.session_state.logged_in = False
     st.session_state.user = None
-    st.session_state.confirm_del_id = None
     st.rerun()
 
 tomorrow_str = str(date.today() + timedelta(days=1))
@@ -150,7 +144,7 @@ if user['role'] == 'student':
 
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Joining Date", f"{user['join_date']}", f"Due: {due_dt}")
-    m2.metric( f"₹{user['fee']}", "Monthly Rate")
+    m2.metric("Monthly Rate", f"₹{user['fee']}")
     m3.metric("Meals Skipped", f"{skip_count} Meals", f"-₹{saved_amount} saved")
     m4.metric("Net Payable Bill", f"₹{final_bill}", f"Pay by {due_dt}")
 
@@ -173,7 +167,7 @@ if user['role'] == 'student':
 
         with col_skip:
             st.subheader("🚫 Meal Skip / RSVP Toggle")
-            st.write(f"Turn ON the toggle if you are skipping tomorrow's meal (*{tomorrow_str}*) :")
+            st.write(f"Turn ON the toggle if you are skipping tomorrow's meal (*{tomorrow_str}*):")
             
             c.execute("SELECT meal_type FROM skips WHERE student_id=? AND date=?", (user['id'], tomorrow_str))
             existing_list = [row[0] for row in c.fetchall()]
@@ -206,7 +200,7 @@ if user['role'] == 'student':
                 md_table += f"| {r[0]} | {r[1]} | ₹{skip_rate} Saved |\n"
             st.markdown(md_table)
         else:
-            st.info("Ajun ekhi meal skip kelele nahi.")
+            st.info("No meals skipped yet.")
 
     with tab3:
         st.subheader("💳 Monthly Fee Payment")
@@ -263,7 +257,7 @@ elif user['role'] == 'admin':
                 new_address = st.text_input("Address / Room No.", placeholder="e.g. Room 10, Boys Hostel")
                 new_join = st.date_input("Joining Date", value=date.today())
                 st.caption(f"📆 Plan Due Date: *{new_join + timedelta(days=30)}*")
-                new_fee = st.number_input("Monthly Plan ₹", min_value=500, max_value=10000, value=2500, step=100)
+                new_fee = st.number_input("Monthly Plan (₹)", min_value=500, max_value=10000, value=2500, step=100)
                 new_pass = st.text_input("Set Password", value="1234")
                 
                 if st.button("Add Student", type="primary", use_container_width=True):
@@ -275,9 +269,9 @@ elif user['role'] == 'admin':
                             st.success(f"✅ {new_name} ({new_id}) added!")
                             st.rerun()
                         except sqlite3.IntegrityError:
-                            st.error("Ha Student ID adhiपासून exist karto!")
+                            st.error("This Student ID already exists!")
                     else:
-                        st.warning("Student ID ani Nav bharne garajeche aahe.")
+                        st.warning("Student ID and Name are required.")
             else:
                 c.execute("SELECT id, name, join_date, monthly_fee, password, phone, address FROM users WHERE role='student'")
                 stu_edit_list = c.fetchall()
@@ -310,54 +304,47 @@ elif user['role'] == 'admin':
             c.execute("SELECT id, name, phone, address, join_date, monthly_fee FROM users WHERE role='student' ORDER BY join_date DESC")
             students = c.fetchall()
 
-            # Update success message (English)
+            # Popup Confirmation Dialog
+            @st.dialog("⚠️ Confirm Student Removal")
+            def confirm_remove_popup(del_target, del_name):
+                st.warning(f"Are you sure you want to permanently remove *{del_name} ({del_target})* from the mess?")
+                b_yes, b_no = st.columns(2)
+                if b_yes.button("✅ Yes, Remove", type="primary", use_container_width=True):
+                    c.execute("DELETE FROM users WHERE id=? AND role='student'", (del_target,))
+                    c.execute("DELETE FROM skips WHERE student_id=?", (del_target,))
+                    conn.commit()
+                    st.toast(f"Student {del_target} ({del_name}) removed!", icon="✅")
+                    st.rerun()
+                if b_no.button("❌ Cancel", use_container_width=True):
+                    st.rerun()
 
-with col_table:
-    st.subheader("📋 Registered Students Table")
-    c.execute("SELECT id, name, phone, address, join_date, monthly_fee FROM users WHERE role='student' ORDER BY join_date DESC")
-    students = c.fetchall()
+            if students:
+                # Table Header
+                h1, h2, h3, h4, h5, h6, h7 = st.columns([1, 1.4, 1.2, 1.6, 1.2, 0.8, 1.1])
+                h1.markdown("*ID*")
+                h2.markdown("*Name*")
+                h3.markdown("*Contact*")
+                h4.markdown("*Address*")
+                h5.markdown("*Join / Due*")
+                h6.markdown("*Plan*")
+                h7.markdown("*Action*")
+                st.markdown("<hr style='margin: 6px 0; border-top: 2px solid #cccccc;'>", unsafe_allow_html=True)
 
-    # Popup Confirmation Dialog
-    @st.dialog("⚠️ Confirm Student Removal")
-    def confirm_remove_popup(del_target, del_name):
-        st.warning(f"Are you sure you want to permanently remove *{del_name} ({del_target})* from the mess?")
-        b_yes, b_no = st.columns(2)
-        if b_yes.button("✅ Yes, Remove", type="primary", use_container_width=True):
-            c.execute("DELETE FROM users WHERE id=? AND role='student'", (del_target,))
-            c.execute("DELETE FROM skips WHERE student_id=?", (del_target,))
-            conn.commit()
-            st.toast(f"Student {del_target} ({del_name}) removed!", icon="✅")
-            st.rerun()
-        if b_no.button("❌ Cancel", use_container_width=True):
-            st.rerun()
-
-    if students:
-        # Table Header
-        h1, h2, h3, h4, h5, h6, h7 = st.columns([1, 1.4, 1.2, 1.6, 1.2, 0.8, 1.1])
-        h1.markdown("*ID*")
-        h2.markdown("*Name*")
-        h3.markdown("*Contact*")
-        h4.markdown("*Address*")
-        h5.markdown("*Join / Due*")
-        h6.markdown("*Plan*")
-        h7.markdown("*Action*")
-        st.markdown("<hr style='margin: 6px 0; border-top: 2px solid #cccccc;'>", unsafe_allow_html=True)
-
-        for s in students:
-            due_dt = (datetime.strptime(s[4], "%Y-%m-%d") + timedelta(days=30)).strftime("%Y-%m-%d")
-            with st.container():
-                c1, c2, c3, c4, c5, c6, c7 = st.columns([1, 1.4, 1.2, 1.6, 1.2, 0.8, 1.1])
-                c1.markdown(f"*{s[0]}*")
-                c2.write(s[1])
-                c3.write(s[2] or "-")
-                c4.write(s[3] or "-")
-                c5.caption(f"In: {s[4]}\nDue: {due_dt}")
-                c6.write(f"₹{s[5]}")
-                if c7.button("🗑️ Remove", key=f"rem_btn_{s[0]}", use_container_width=True):
-                    confirm_remove_popup(s[0], s[1])
-                st.markdown("<hr style='margin: 4px 0; border-top: 1px solid #eeeeee;'>", unsafe_allow_html=True)
-    else:
-        st.info("No students registered yet. Add a student using the form.")
+                for s in students:
+                    due_dt = (datetime.strptime(s[4], "%Y-%m-%d") + timedelta(days=30)).strftime("%Y-%m-%d")
+                    with st.container():
+                        c1, c2, c3, c4, c5, c6, c7 = st.columns([1, 1.4, 1.2, 1.6, 1.2, 0.8, 1.1])
+                        c1.markdown(f"*{s[0]}*")
+                        c2.write(s[1])
+                        c3.write(s[2] or "-")
+                        c4.write(s[3] or "-")
+                        c5.caption(f"In: {s[4]}\nDue: {due_dt}")
+                        c6.write(f"₹{s[5]}")
+                        if c7.button("🗑️ Remove", key=f"rem_btn_{s[0]}", use_container_width=True):
+                            confirm_remove_popup(s[0], s[1])
+                        st.markdown("<hr style='margin: 4px 0; border-top: 1px solid #eeeeee;'>", unsafe_allow_html=True)
+            else:
+                st.info("No students registered yet. Add a student using the form.")
 
     # TAB 2: MESS OPEN / CLOSED
     with t2:
@@ -368,7 +355,7 @@ with col_table:
             
             if status_choice == "CLOSED":
                 duration_choice = st.selectbox(
-                    "Kiti vel Mess Closed rahil?",
+                    "How long will the Mess remain closed?",
                     ["1 Time (Only Lunch)", "1 Time (Only Dinner)", "1 Day (Full Day)", "2 Days", "3 Days (Holiday)"]
                 )
                 reason_note = st.text_input("Reason / Notice", value="Weekly Holiday")
@@ -383,7 +370,7 @@ with col_table:
                 st.rerun()
 
         with col_st2:
-            st.write("*Students Screen Preview:*")
+            st.write("*Student Screen Preview:*")
             if mess_info[0] == "OPEN":
                 st.success(f"🟢 *MESS STATUS: OPEN TODAY*\n\nTiming: {mess_info[1]}\n\n{mess_info[2]}")
             else:
@@ -394,7 +381,7 @@ with col_table:
         c_calc, c_menu = st.columns(2)
         with c_calc:
             st.subheader("🍲 Preparation Calculator")
-            st.write(f"Estimated ingredients required for *{plates} Lunch Plates*:")
+            st.write(f"Estimated ingredients required for *{lunch_plates} Lunch Plates*:")
             r1, r2 = st.columns(2)
             r1.info(f"🍚 *Rice:* {round(lunch_plates * 0.13, 2)} kg")
             r1.info(f"🥔 *Vegetables:* {round(lunch_plates * 0.16, 2)} kg")
@@ -420,21 +407,21 @@ with col_table:
                 skip_md += f"| {r[0]} | {r[1]} | {r[2]} |\n"
             st.markdown(skip_md)
         else:
-            st.info("Udya sathi ajun konihi meal skip kelele nahi.")
+            st.info("No meal skip requests for tomorrow yet.")
 
     # TAB 5: APP SETTINGS
     with t5:
-        st.subheader("⚙️ Mess Settings (Direct App Madhun Change Kara)")
+        st.subheader("⚙️ Mess Settings")
         set_mess_name = st.text_input("Mess Name", value=mess_name)
         set_skip_rate = st.number_input("Per Meal Skip Discount (₹)", min_value=10, max_value=200, value=int(skip_rate), step=5)
         new_admin_pass = st.text_input("Change Admin Password (Leave blank to keep same)", type="password")
-        
-        if st.button("Save Settings", type="primary"):
+
+if st.button("Save Settings", type="primary"):
             c.execute("UPDATE mess_status SET mess_name=?, skip_rate=? WHERE id=1", (set_mess_name.strip(), int(set_skip_rate)))
             if new_admin_pass.strip():
-                c.execute("UPDATE users SET password=? WHERE id='admin'", (new_admin_pass.strip(),))
+                c.execute("UPDATE users SET password=? WHERE role='admin'", (new_admin_pass.strip(),))
             conn.commit()
-            st.success("✅ Settings saved! Code edit karaychi garaj nahi.")
+            st.success("Settings updated successfully!")
             st.rerun()
 
 conn.close()
