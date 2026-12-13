@@ -133,6 +133,7 @@ if user['role'] == 'student':
             st.session_state.logged_in = False
             st.session_state.user = None
             st.rerun()
+
     st.caption(f"Welcome back, {user['name']}! | 📞 {user['phone']} | 🏠 {user['address']}")
 
     # LIVE MESS OPEN / CLOSED BANNER
@@ -217,7 +218,7 @@ if user['role'] == 'student':
 # 2. ADMIN (MESS OWNER) DASHBOARD
 # ==========================================
 elif user['role'] == 'admin':
-   adm_col1, adm_col2 = st.columns([3, 1])
+    adm_col1, adm_col2 = st.columns([3, 1])
     with adm_col1:
         st.title("Mess Owner / Admin Dashboard")
     with adm_col2:
@@ -226,6 +227,7 @@ elif user['role'] == 'admin':
             st.session_state.logged_in = False
             st.session_state.user = None
             st.rerun()
+
     st.caption("Complete Control Panel — Manage Students, Mess Open/Close, Menu & Settings")
 
     c.execute("SELECT COUNT(*) FROM users WHERE role='student'")
@@ -414,7 +416,7 @@ elif user['role'] == 'admin':
                 conn.commit()
                 st.success("Menu successfully updated!")
 
-    # TAB 4: SKIP REQUESTS
+# TAB 4: SKIP REQUESTS
     with t4:
         st.subheader(f"🚫 Student Skip Requests ({tomorrow_str})")
         if all_skips:
@@ -431,8 +433,8 @@ elif user['role'] == 'admin':
         set_mess_name = st.text_input("Mess Name", value=mess_name)
         set_skip_rate = st.number_input("Per Meal Skip Discount (₹)", min_value=10, max_value=200, value=int(skip_rate), step=5)
         new_admin_pass = st.text_input("Change Admin Password (Leave blank to keep same)", type="password")
-
-if st.button("Save Settings", type="primary"):
+        
+        if st.button("Save Settings", type="primary"):
             c.execute("UPDATE mess_status SET mess_name=?, skip_rate=? WHERE id=1", (set_mess_name.strip(), int(set_skip_rate)))
             if new_admin_pass.strip():
                 c.execute("UPDATE users SET password=? WHERE role='admin'", (new_admin_pass.strip(),))
