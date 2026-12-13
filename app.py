@@ -211,8 +211,8 @@ if user['role'] == 'student':
     with tab3:
         st.subheader("💳 Monthly Fee Payment")
         st.write(f"*Joined On:* {user['join_date']} | *Next Billing Date:* {due_dt} | *Total Payable:* ₹{final_bill}")
-        if st.button("Generate UPI Payment Details", type="primary"):
-            st.success(f"UPI ID: annapurnamess@upi\n\nPayable Amount: *₹{final_bill}* (Due: {due_dt})\n\n(Show payment screenshot at Mess Counter)")
+        st.image("admin_qr.png", caption=f"Scan & Pay ₹{final_bill} (Due: {due_dt})", width=260)
+        st.info("Show payment screenshot at the Mess Counter after payment.")
 
 # ==========================================
 # 2. ADMIN (MESS OWNER) DASHBOARD
