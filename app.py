@@ -310,9 +310,12 @@ elif user['role'] == 'admin':
                 st.warning(f"Are you sure you want to permanently remove *{del_name} ({del_target})* from the mess?")
                 b_yes, b_no = st.columns(2)
                 if b_yes.button("✅ Yes, Remove", type="primary", use_container_width=True):
-                    c.execute("DELETE FROM users WHERE id=? AND role='student'", (del_target,))
-                    c.execute("DELETE FROM skips WHERE student_id=?", (del_target,))
-                    conn.commit()
+                    del_conn = get_conn()
+                    del_c = del_conn.cursor()
+                    del_c.execute("DELETE FROM users WHERE id=? AND role='student'", (del_target,))
+                    del_c.execute("DELETE FROM skips WHERE student_id=?", (del_target,))
+                    del_conn.commit()
+                    del_conn.close()
                     st.toast(f"Student {del_target} ({del_name}) removed!", icon="✅")
                     st.rerun()
                 if b_no.button("❌ Cancel", use_container_width=True):
