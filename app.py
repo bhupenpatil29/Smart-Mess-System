@@ -332,42 +332,34 @@ with col_table:
             st.rerun()
         if b_no.button("❌ Cancel", use_container_width=True):
             st.rerun()
-                st.write("")
 
-            if students:
-                st.markdown("""
-                <div class="table-header">
-                    <table style="width:100%; border-collapse:collapse; text-align:left;">
-                        <tr>
-                            <th style="width:12%;">ID</th>
-                            <th style="width:18%;">Name</th>
-                            <th style="width:15%;">Contact</th>
-                            <th style="width:20%;">Address</th>
-                            <th style="width:13%;">Join / Due</th>
-                            <th style="width:9%;">Plan</th>
-                            <th style="width:13%;">Action</th>
-                        </tr>
-                    </table>
-                </div>
-                """, unsafe_allow_html=True)
+    if students:
+        # Table Header
+        h1, h2, h3, h4, h5, h6, h7 = st.columns([1, 1.4, 1.2, 1.6, 1.2, 0.8, 1.1])
+        h1.markdown("*ID*")
+        h2.markdown("*Name*")
+        h3.markdown("*Contact*")
+        h4.markdown("*Address*")
+        h5.markdown("*Join / Due*")
+        h6.markdown("*Plan*")
+        h7.markdown("*Action*")
+        st.markdown("<hr style='margin: 6px 0; border-top: 2px solid #cccccc;'>", unsafe_allow_html=True)
 
-                for s in students:
-                    due_dt = get_due_date(s[4])
-                    with st.container():
-                        c1, c2, c3, c4, c5, c6, c7 = st.columns([1, 1.4, 1.2, 1.6, 1.2, 0.8, 1.1])
-                        c1.markdown(f"*{s[0]}*")
-                        c2.write(s[1])
-                        c3.write(s[2] or "-")
-                        c4.write(s[3] or "-")
-                        c5.caption(f"In: {s[4]}\nDue: {due_dt}")
-                        c6.write(f"₹{s[5]}")
-                        if c7.button("🗑️ Remove", key=f"rem_btn_{s[0]}", use_container_width=True):
-                        confirm_remove_popup(s[0], s[1])
-                            st.rerun()
-                        st.markdown("<hr style='margin: 4px 0; border-top: 1px solid #eeeeee;'>", unsafe_allow_html=True)
-        
-               else:
-            st.info("No students registered yet. Add a student using the form.")
+        for s in students:
+            due_dt = (datetime.strptime(s[4], "%Y-%m-%d") + timedelta(days=30)).strftime("%Y-%m-%d")
+            with st.container():
+                c1, c2, c3, c4, c5, c6, c7 = st.columns([1, 1.4, 1.2, 1.6, 1.2, 0.8, 1.1])
+                c1.markdown(f"*{s[0]}*")
+                c2.write(s[1])
+                c3.write(s[2] or "-")
+                c4.write(s[3] or "-")
+                c5.caption(f"In: {s[4]}\nDue: {due_dt}")
+                c6.write(f"₹{s[5]}")
+                if c7.button("🗑️ Remove", key=f"rem_btn_{s[0]}", use_container_width=True):
+                    confirm_remove_popup(s[0], s[1])
+                st.markdown("<hr style='margin: 4px 0; border-top: 1px solid #eeeeee;'>", unsafe_allow_html=True)
+    else:
+        st.info("No students registered yet. Add a student using the form.")
 
     # TAB 2: MESS OPEN / CLOSED
     with t2:
