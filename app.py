@@ -7,9 +7,6 @@ from database import init_db
 st.set_page_config(page_title="Smart Mess & Tiffin System", page_icon="🍽️", layout="wide")
 st.markdown("""
     <style>
-    header[data-testid="stHeader"] {
-        display: none !important;
-    }
     [data-testid="stToolbar"] {
         display: none !important;
     }
