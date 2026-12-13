@@ -262,8 +262,8 @@ elif user['role'] == 'admin':
                 new_phone = st.text_input("Contact Number", placeholder="e.g. 9876543210")
                 new_address = st.text_input("Address / Room No.", placeholder="e.g. Room 10, Boys Hostel")
                 new_join = st.date_input("Joining Date", value=date.today())
-                st.caption(f"📆 Mahina Due Date: *{new_join + timedelta(days=30)}*")
-                new_fee = st.number_input("Kiti cha Mahina (Monthly Plan ₹)", min_value=500, max_value=10000, value=2500, step=100)
+                st.caption(f"📆 Plan Due Date: *{new_join + timedelta(days=30)}*")
+                new_fee = st.number_input("Monthly Plan ₹", min_value=500, max_value=10000, value=2500, step=100)
                 new_pass = st.text_input("Set Password", value="1234")
                 
                 if st.button("Add Student", type="primary", use_container_width=True):
@@ -302,7 +302,7 @@ elif user['role'] == 'admin':
                         c.execute("UPDATE users SET name=?, phone=?, address=?, join_date=?, monthly_fee=?, password=? WHERE id=?",
                                   (upd_name.strip(), upd_phone.strip(), upd_address.strip(), str(upd_join), int(upd_fee), upd_pass.strip(), sel_id))
                         conn.commit()
-                        st.success(f"✅ {upd_name} chi mahiti update zali!")
+                        st.success(f"✅ {upd_name}'s details updated successfully!")
                         st.rerun()
 
         with col_table:
@@ -311,8 +311,6 @@ elif user['role'] == 'admin':
             students = c.fetchall()
 
             # Update success message (English)
-        st.success(f"✅ {upd_name}'s details updated successfully!")
-        st.rerun()
 
 with col_table:
     st.subheader("📋 Registered Students Table")
